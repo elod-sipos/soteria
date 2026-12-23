@@ -1,0 +1,5 @@
+<!-- bit of /var/ossec/etc/ossec.conf on the pi, tells the wazuh agent to read cowrie's json log -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/home/cowrie/cowrie/var/log/cowrie/cowrie.json</location>
+</localfile>

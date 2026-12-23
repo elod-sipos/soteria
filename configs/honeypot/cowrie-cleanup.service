@@ -1,0 +1,10 @@
+# /etc/systemd/system/cowrie-cleanup.service
+# deletes cowrie logs + session recordings older than 30 days so the sd card doesnt fill up
+# never touches the live cowrie.json / cowrie.log
+
+[Unit]
+Description=Delete Cowrie logs and recordings older than 30 days
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/find /home/cowrie/cowrie/var/log/cowrie /home/cowrie/cowrie/var/lib/cowrie/tty /home/cowrie/cowrie/var/lib/cowrie/downloads -type f -mtime +30 -not -name cowrie.json -not -name cowrie.log -delete

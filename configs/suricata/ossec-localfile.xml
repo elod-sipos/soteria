@@ -1,0 +1,7 @@
+<!-- bit of /var/ossec/etc/ossec.conf on the suricata vm -->
+<!-- only sends alerts to wazuh, not every flow/dns/tls event, that would flood it -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/var/log/suricata/eve.json</location>
+  <restrict type="PCRE2">"event_type":"alert"</restrict>
+</localfile>

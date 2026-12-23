@@ -1,0 +1,14 @@
+# /etc/netplan/60-sensor.yaml on the suricata vm
+# ens19 is the mirror interface. no ip at all so nothing can reach it, it just listens
+
+network:
+  version: 2
+  ethernets:
+    ens19:
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      # offloads off so suricata sees packets how they really were on the wire
+      generic-receive-offload: false
+      large-receive-offload: false

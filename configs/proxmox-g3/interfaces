@@ -1,0 +1,33 @@
+# /etc/network/interfaces on g3 (the siem host)
+# ips arent the real ones
+
+auto lo
+iface lo inet loopback
+
+iface nic0 inet manual
+
+# vmbr0 = normal bridge on the onboard nic, management + the vms
+auto vmbr0
+iface vmbr0 inet static
+	address 10.0.20.100/24
+	gateway 10.0.20.1
+	bridge-ports nic0
+	bridge-stp off
+	bridge-fd 0
+
+# usb nic plugged into the mirror port on the switch
+# promisc so it takes every packet, gro/lro off so packets arent merged before suricata sees them
+iface enx-usb-nic inet manual
+	post-up ip link set dev enx-usb-nic promisc on
+	post-up ethtool -K enx-usb-nic gro off lro off || true
+
+# vmbr1 = sensor bridge, only the suricata vm is on it. no ip
+# ageing 0 makes it act like a hub so everything gets passed to the vm
+auto vmbr1
+iface vmbr1 inet manual
+	bridge-ports enx-usb-nic
+	bridge-stp off
+	bridge-fd 0
+	bridge-ageing 0
+
+source /etc/network/interfaces.d/*

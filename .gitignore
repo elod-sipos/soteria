@@ -1,0 +1,16 @@
+# never push real configs, backups or anything secret
+*.bak*
+*.tgz
+*.tar.gz
+*.xml.orig
+config-*.xml
+switch-*.cfg
+client.keys
+*.key
+*.pem
+.env
+
+# random junk
+.obsidian/
+.DS_Store
+*.swp

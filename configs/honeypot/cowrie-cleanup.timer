@@ -1,0 +1,12 @@
+# /etc/systemd/system/cowrie-cleanup.timer
+# runs the cleanup once a day. persistent = if the pi was off it catches up when it boots
+
+[Unit]
+Description=Daily Cowrie cleanup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,22 @@
+# /etc/systemd/system/cowrie.service
+# starts cowrie on boot and brings it back if it crashes
+
+[Unit]
+Description=Cowrie SSH/Telnet honeypot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+# runs as its own user, not root
+User=cowrie
+Group=cowrie
+WorkingDirectory=/home/cowrie/cowrie
+Environment=PATH=/home/cowrie/cowrie/cowrie-env/bin:/usr/bin:/bin
+ExecStart=/home/cowrie/cowrie/cowrie-env/bin/cowrie start
+ExecStop=/home/cowrie/cowrie/cowrie-env/bin/cowrie stop
+PIDFile=/home/cowrie/cowrie/var/run/cowrie.pid
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

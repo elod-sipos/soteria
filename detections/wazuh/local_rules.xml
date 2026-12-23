@@ -1,0 +1,168 @@
+<!--
+  my custom wazuh rules for soteria
+  lives in /var/ossec/etc/rules/local_rules.xml on the wazuh vm
+  ips in here arent the real ones
+-->
+
+<!-- firewall stuff -->
+<group name="opnsense,">
+
+  <!-- alert on every single block. wazuh only counts them by default (needs 18 in 45s before it says anything) -->
+  <rule id="100100" level="5">
+    <if_sid>87701</if_sid>
+    <description>OPNsense blocked $(srcip) -> $(dstip):$(dstport) ($(protocol))</description>
+    <group>firewall_block,</group>
+  </rule>
+
+  <!-- ignore broadcast blocks on trusted, way too noisy -->
+  <rule id="100101" level="0">
+    <if_sid>100100</if_sid>
+    <dstip>10.0.10.255</dstip>
+    <description>OPNsense: ignored broadcast block</description>
+  </rule>
+</group>
+<group name="opnsense,recon,">
+
+  <!-- any allowed connection from the attacker zone. doesnt alert by itself, the scan rules below count it.
+       HAS to be level 1 not 0, at 0 wazuh throws it away and the scan rules never fire -->
+  <rule id="100110" level="1">
+    <if_sid>87700</if_sid>
+    <action>pass</action>
+    <srcip>10.0.50.0/24</srcip>
+    <description>OPNsense: allowed connection from the attacker zone</description>
+    <group>firewall_pass,</group>
+  </rule>
+
+  <!-- port scan = same attacker, same target, loads of different ports fast -->
+  <rule id="100111" level="10" frequency="20" timeframe="10" ignore="120">
+    <if_matched_sid>100110</if_matched_sid>
+    <same_srcip />
+    <same_dstip />
+    <different_dstport />
+    <description>Port scan: $(srcip) probed 20+ ports on $(dstip) within 10 seconds</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>port_scan,</group>
+  </rule>
+
+  <!-- sweep = one ip hitting loads of different hosts -->
+  <rule id="100112" level="10" frequency="10" timeframe="30" ignore="120">
+    <if_matched_sid>100110</if_matched_sid>
+    <same_srcip />
+    <different_dstip />
+    <description>Network sweep: $(srcip) contacted 10+ hosts within 30 seconds</description>
+    <mitre>
+      <id>T1018</id>
+    </mitre>
+    <group>network_sweep,</group>
+  </rule>
+
+  <!-- same idea but for scans against stuff the firewall blocks -->
+  <rule id="100113" level="10" frequency="20" timeframe="10" ignore="120">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_srcip />
+    <different_dstport />
+    <description>Blocked port scan: $(srcip) hit 20+ blocked ports within 10 seconds</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>port_scan,</group>
+  </rule>
+
+</group>
+
+<!-- suricata. wazuh gives every suricata alert level 3 by default which is useless, so these re-score them -->
+<group name="suricata,ids,">
+
+  <!-- if a target answers back to an attacker (like a shell sending back root) its prob compromised. keep this one first -->
+  <rule id="100120" level="12">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature">ATTACK_RESPONSE</field>
+    <description>Suricata: possible compromise - $(alert.signature)</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+  </rule>
+
+  <!-- suricata severity 1 = high -->
+  <rule id="100121" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.severity">^1$</field>
+    <description>Suricata high severity: $(alert.signature)</description>
+  </rule>
+
+  <!-- severity 2 = medium, mostly scan stuff -->
+  <rule id="100122" level="6">
+    <if_sid>86601</if_sid>
+    <field name="alert.severity">^2$</field>
+    <description>Suricata medium severity: $(alert.signature)</description>
+  </rule>
+
+</group>
+
+<!-- honeypot (cowrie on the pi). nothing legit ever touches it so any hit here = someones in the network -->
+<group name="honeypot,cowrie,">
+
+  <!-- catches every cowrie event, the ones below pick out the important ones -->
+  <rule id="100130" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="eventid">^cowrie\.</field>
+    <description>Honeypot event: $(eventid)</description>
+  </rule>
+
+  <rule id="100131" level="10" ignore="30">
+    <if_sid>100130</if_sid>
+    <field name="eventid">^cowrie\.session\.connect$</field>
+    <description>Honeypot: connection from $(src_ip) to decoy port $(dst_port)</description>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+
+  <rule id="100132" level="10">
+    <if_sid>100130</if_sid>
+    <field name="eventid">^cowrie\.login\.failed$</field>
+    <description>Honeypot: failed login as $(username) from $(src_ip)</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <rule id="100133" level="12">
+    <if_sid>100130</if_sid>
+    <field name="eventid">^cowrie\.login\.success$</field>
+    <description>Honeypot: intruder logged in as $(username) from $(src_ip)</description>
+    <mitre><id>T1021.004</id></mitre>
+  </rule>
+
+  <rule id="100134" level="12">
+    <if_sid>100130</if_sid>
+    <field name="eventid">^cowrie\.command\.input$</field>
+    <description>Honeypot: $(src_ip) ran command: $(input)</description>
+    <mitre><id>T1059.004</id></mitre>
+  </rule>
+
+  <rule id="100135" level="12">
+    <if_sid>100130</if_sid>
+    <field name="eventid">^cowrie\.session\.file_download</field>
+    <description>Honeypot: download attempt by $(src_ip)</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+
+  <!-- backup tripwire from the firewall logs, still works even if the pi is dead -->
+  <rule id="100136" level="10" ignore="60">
+    <if_sid>87700</if_sid>
+    <action>pass</action>
+    <dstip>10.0.30.20</dstip>
+    <dstport>^22$|^23$</dstport>
+    <description>Firewall: $(srcip) reached the honeypot on port $(dstport)</description>
+  </rule>
+
+</group>
+
+<!-- msf2 spams netbios broadcasts every minute, ignore them -->
+<group name="opnsense,noise,">
+  <rule id="100102" level="0">
+    <if_sid>100100</if_sid>
+    <dstip>10.0.40.255</dstip>
+    <dstport>^137$|^138$</dstport>
+    <description>Blocked NetBIOS broadcast on the target network (expected noise from msf2)</description>
+  </rule>
+</group>
