@@ -1,6 +1,6 @@
 # Soteria
 
-**A segmented home lab for attacking a network and detecting it.**
+**A segmented home lab for running attacks and detecting them.**
 
 [Hardware](#hardware) • [Network](#network) • [Built with](#built-with) • [Docs](#documentation)
 
@@ -12,7 +12,7 @@
 
 **Project status: v1.0 · work in progress**
 
-Soteria is a home security lab built to practise attacking a network and detecting it. The network is split into separate zones behind a default-deny firewall, and a Wazuh SIEM collects the firewall logs, alerts from a network IDS on a mirrored switch port, and logs from agents on the machines. Attacks run from an isolated Kali zone against vulnerable targets, and the detection rules are tuned based on what gets picked up and what gets missed.
+Soteria is a home security lab built for hands-on practice with attack and defence. The network is split into separate zones behind a default-deny firewall, and a Wazuh SIEM collects the firewall logs, alerts from a network IDS on a mirrored switch port, and logs from agents on the machines. Attacks run from an isolated Kali zone against vulnerable targets, and the detection rules are tuned based on what gets picked up and what gets missed.
 
 ### Features
 
